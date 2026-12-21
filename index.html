@@ -500,6 +500,12 @@
         { name: "1. Gornergrat 觀景台", lat: 45.9835, lng: 7.7848, time: "齒軌車站步行 7 分＋車程 33 分" },
         { name: "2. Hinterdorf 老村區 / 教堂橋", lat: 46.0209, lng: 7.7478, time: "步行約 8 分" }
       ]
+    },
+    15: {
+      prev: { name: "Zermatt Airbnb (Wiestistrasse 192)", lat: 46.0176, lng: 7.7460 },
+      stay: { name: "Zermatt Airbnb (Wiestistrasse 192)", lat: 46.0176, lng: 7.7460 },
+      transit: "連住同住宿（不換宿）",
+      spots: []
     }
   };
 
@@ -631,6 +637,7 @@
     const feeText = item["住宿費"] && String(item["住宿費"]).trim() !== "-" ? item["住宿費"] : "";
     const noteText = item["備註"] || "";
     const activityText = item["活動建議"] || "";
+    const isSameStay = [5, 8, 10, 13, 15].includes(dayNum) || Boolean(geo && geo.prev && geo.stay && geo.prev.name === geo.stay.name);
 
     let html = `
       <!-- 區塊 1：當日標題 -->
@@ -639,20 +646,25 @@
         <div class="day-headline">${escapeHtml(item["行程"] || "")}</div>
       </div>
 
-      <!-- 區塊 2：最上方住宿移動地圖（前晚 → 今晚） -->
+      <!-- 區塊 2：最上方住宿移動路線（前晚 → 今晚，連住日不顯示地圖） -->
       <div class="card">
         <div class="section-title">
-          <span>🗺️ 住宿移動路線</span>
-          <span class="tag">${geo && geo.prev && geo.stay && geo.prev.name === geo.stay.name ? '連住' : '移動日'}</span>
+          <span>${isSameStay ? '🏠 住宿資訊' : '🗺️ 住宿移動路線'}</span>
+          <span class="tag">${isSameStay ? '連住' : '移動日'}</span>
         </div>
-        ${geo && geo.stay ? `
+        ${isSameStay ? `
+          <div class="route-pill" style="background:#e6f2f6; color:#13465a;">🏠 與前一天相同住宿地（續住，不需搬家）</div>
+        ` : (geo && geo.stay ? `
           <div class="map-legend">
             ${geo.prev ? `<span class="legend-item"><span class="legend-dot" style="background:#64748b"></span>前一晚</span>` : ''}
             <span class="legend-item"><span class="legend-dot" style="background:#1a5f7a"></span>今晚住宿</span>
           </div>
           <div id="route-map" class="map-container"></div>
-        ` : `<div class="no-geo-note">此日尚未設定地圖座標</div>`}
-        ${transitText ? `<div class="route-pill">🚆 ${escapeHtml(geo && geo.transit ? geo.transit : "詳見下方交通時間")}</div>` : ''}
+          ${transitText ? `<div class="route-pill">🚆 ${escapeHtml(geo && geo.transit ? geo.transit : "詳見下方交通時間")}</div>` : ''}
+        ` : `
+          <div class="no-geo-note">此日尚未設定地圖座標</div>
+          ${transitText ? `<div class="route-pill">🚆 ${escapeHtml(geo && geo.transit ? geo.transit : "詳見下方交通時間")}</div>` : ''}
+        `)}
         ${stayText ? `<div class="info-text"><strong>今晚住宿：</strong>\n${escapeHtml(stayText)}${feeText ? `\n\n<strong>費用：</strong>${escapeHtml(feeText)}` : ''}</div>` : ''}
         ${item["交通時間"] ? `<div class="info-text"><strong>交通細節：</strong>\n${escapeHtml(item["交通時間"])}</div>` : ''}
         ${noteText ? `<div class="info-text" style="border-left-color: var(--accent);"><strong>備註提醒：</strong>\n${escapeHtml(noteText)}</div>` : ''}
@@ -694,10 +706,12 @@
 
     contentEl.innerHTML = html;
 
-    // 繪製兩張地圖
+    // 繪製地圖（連住日略過住宿移動地圖，僅繪製周邊景點地圖）
     if (geo && geo.stay) {
       setTimeout(() => {
-        initRouteMap(geo);
+        if (!isSameStay) {
+          initRouteMap(geo);
+        }
         if (geo.spots && geo.spots.length) {
           initSpotsMap(geo);
         }
