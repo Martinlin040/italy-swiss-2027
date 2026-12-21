@@ -2,189 +2,257 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2027 義瑞行程表｜行前討論版</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>2027 義瑞行程表｜手機討論版</title>
+  <!-- Leaflet 地圖套件（免費免 API Key） -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f1f5f9;
       --card: #ffffff;
       --primary: #1a5f7a;
-      --primary-light: #e8f3f7;
+      --primary-dark: #13465a;
+      --primary-light: #e6f2f6;
       --accent: #e07a5f;
-      --text: #222831;
-      --muted: #6c757d;
+      --accent-light: #fdf0ec;
+      --text: #1e293b;
+      --muted: #64748b;
       --border: #e2e8f0;
-      --radius: 12px;
+      --radius: 14px;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
-      padding-bottom: 48px;
+      line-height: 1.55;
+      padding-bottom: 40px;
     }
 
-    header {
-      background: linear-gradient(135deg, #1a5f7a 0%, #2b8a9e 100%);
-      color: #fff;
-      padding: 20px 16px;
+    /* 頂部標題與橫向滑動天數標籤 */
+    .top-bar {
       position: sticky;
       top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      z-index: 1000;
+      background: linear-gradient(135deg, var(--primary) 0%, #24788f 100%);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
     }
-    .header-inner {
-      max-width: 820px;
-      margin: 0 auto;
+    .header-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      padding: 12px 14px 8px;
     }
-    header h1 {
+    .header-row h1 {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
     }
-    header p {
-      margin: 2px 0 0;
-      font-size: 0.85rem;
-      opacity: 0.9;
+    .header-row .subtitle {
+      font-size: 0.72rem;
+      opacity: 0.85;
     }
     .btn-refresh {
       background: rgba(255,255,255,0.2);
-      border: 1px solid rgba(255,255,255,0.4);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .tabs-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 12px 10px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tabs-scroll::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.12);
       color: #fff;
       padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
       cursor: pointer;
-      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
     }
-    .btn-refresh:hover { background: rgba(255,255,255,0.3); }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      border-color: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .tab-btn .dot-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 10px;
+      min-width: 16px;
+      text-align: center;
+    }
 
     main {
-      max-width: 820px;
-      margin: 20px auto 0;
+      max-width: 680px;
+      margin: 12px auto 0;
       padding: 0 12px;
     }
 
     #status {
       text-align: center;
-      padding: 32px 16px;
+      padding: 40px 16px;
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
     .card {
       background: var(--card);
-      border: 1px solid var(--border);
       border-radius: var(--radius);
-      margin-bottom: 14px;
-      overflow: hidden;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
     }
 
-    .card-header {
-      padding: 14px 16px;
-      cursor: pointer;
+    .section-title {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      background: #fff;
-      transition: background 0.15s;
+      align-items: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 10px;
     }
-    .card-header:hover { background: #f8fafc; }
-
-    .day-badge {
-      display: inline-block;
-      background: var(--primary);
-      color: #fff;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
-      margin-right: 6px;
-      vertical-align: middle;
-    }
-    .date-text {
-      font-size: 0.85rem;
-      color: var(--muted);
-      vertical-align: middle;
-    }
-    .trip-title {
-      margin: 6px 0 0;
-      font-size: 1rem;
-      font-weight: 600;
-      white-space: pre-line;
-    }
-
-    .header-right {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .comment-count {
-      font-size: 0.75rem;
+    .section-title .tag {
+      font-size: 0.72rem;
       background: var(--primary-light);
       color: var(--primary);
       padding: 2px 8px;
-      border-radius: 12px;
+      border-radius: 10px;
       font-weight: 600;
     }
-    .comment-count.has-comments {
-      background: #fdece7;
-      color: var(--accent);
+
+    /* 當日標題卡 */
+    .day-hero {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
-    .chevron {
-      font-size: 0.85rem;
+    .day-meta {
+      font-size: 0.8rem;
       color: var(--muted);
-      transition: transform 0.2s;
+      font-weight: 600;
     }
-    .card.open .chevron { transform: rotate(180deg); }
-
-    .card-body {
-      display: none;
-      padding: 0 16px 16px;
-      border-top: 1px solid var(--border);
-    }
-    .card.open .card-body { display: block; }
-
-    .detail-row {
-      margin-top: 12px;
-      font-size: 0.92rem;
-    }
-    .detail-label {
+    .day-headline {
+      font-size: 1.05rem;
       font-weight: 700;
-      color: var(--primary);
-      font-size: 0.85rem;
-      margin-bottom: 2px;
-    }
-    .detail-content {
+      color: var(--text);
       white-space: pre-line;
+      margin: 2px 0 0;
+    }
+
+    /* 地圖容器 */
+    .map-container {
+      width: 100%;
+      height: 230px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #e2e8f0;
+      margin-bottom: 10px;
+      z-index: 1;
+    }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .route-pill {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .info-text {
+      font-size: 0.88rem;
+      white-space: pre-line;
+      color: #334155;
       background: #f8fafc;
-      padding: 8px 12px;
+      padding: 8px 10px;
       border-radius: 8px;
       border-left: 3px solid var(--primary);
+      margin-top: 6px;
     }
 
-    /* 討論區樣式 */
-    .discussion-box {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--border);
-    }
-    .discussion-title {
-      font-size: 0.9rem;
-      font-weight: 700;
+    /* 景點清單小卡片 */
+    .spot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
       margin-bottom: 10px;
-      color: var(--text);
     }
+    .spot-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #fff8f5;
+      border: 1px solid #f5d8cf;
+      border-radius: 8px;
+      font-size: 0.84rem;
+    }
+    .spot-name {
+      font-weight: 700;
+      color: #9a3412;
+    }
+    .spot-time {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+      background: #fff;
+      padding: 2px 7px;
+      border-radius: 10px;
+      border: 1px solid #f5d8cf;
+    }
+
+    /* 討論區 */
     .comment-list {
       display: flex;
       flex-direction: column;
@@ -192,32 +260,32 @@
       margin-bottom: 12px;
     }
     .comment-item {
-      background: #fff8f5;
-      border: 1px solid #f4dcd4;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
     }
     .comment-meta {
       display: flex;
       justify-content: space-between;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .comment-author {
       font-weight: 700;
       color: var(--accent);
     }
     .comment-text {
-      white-space: pre-line;
+      font-size: 0.88rem;
       margin: 0;
+      white-space: pre-line;
     }
-    .empty-comment {
-      font-size: 0.85rem;
+    .empty-msg {
+      font-size: 0.84rem;
       color: var(--muted);
       font-style: italic;
-      margin-bottom: 8px;
+      margin: 6px 0 10px;
     }
 
     .comment-form {
@@ -225,57 +293,218 @@
       flex-direction: column;
       gap: 8px;
     }
-    .form-row {
-      display: flex;
-      gap: 8px;
-    }
     input[type="text"], textarea {
       width: 100%;
-      padding: 8px 10px;
+      padding: 9px 11px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 0.9rem;
       font-family: inherit;
+      background: #fff;
     }
-    input[type="text"]:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-    textarea { resize: vertical; min-height: 54px; }
+    textarea { min-height: 60px; resize: vertical; }
     .btn-submit {
       align-self: flex-end;
-      background: var(--primary);
+      background: var(--accent);
       color: #fff;
       border: none;
-      padding: 8px 16px;
-      border-radius: 8px;
+      padding: 9px 18px;
+      border-radius: 10px;
       font-size: 0.9rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
-    .btn-submit:hover { opacity: 0.92; }
-    .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-submit:disabled { background: #94a3b8; }
+
+    /* 自訂地圖 Marker 圖示 */
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+    .pin-prev { background: #64748b; }
+    .pin-stay { background: #1a5f7a; }
+    .pin-spot { background: #e07a5f; }
+    .pin-airport { background: #0f766e; }
+
+    .no-geo-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
 
-<header>
-  <div class="header-inner">
+<div class="top-bar">
+  <div class="header-row">
     <div>
       <h1>2027 義瑞行程表</h1>
-      <p>即時同步 Google 試算表｜行前討論版</p>
+      <div class="subtitle">點選天數切換｜含雙地圖與即時討論</div>
     </div>
-    <button class="btn-refresh" onclick="loadData()">↻ 重新整理</button>
+    <button class="btn-refresh" onclick="loadData()">↻ 同步</button>
   </div>
-</header>
+  <div class="tabs-scroll" id="tabsBar"></div>
+</div>
 
 <main>
-  <div id="status">載入最新行程與討論中，請稍候...</div>
-  <div id="app"></div>
+  <div id="status">載入最新行程與討論中...</div>
+  <div id="content"></div>
 </main>
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwbk5KvN2C075SpzDd5OQIzk2719QzrorQizF52bI5jpgLNyxhNngi18omhcRGReMnb3w/exec";
+
+  // 內建座標與交通時間對照（依「2027 義瑞行程表」整理）
+  const DAY_GEO = {
+    1: {
+      stay: { name: "台北桃園機場 (TPE)", lat: 25.0797, lng: 121.2342 },
+      transit: "BR095 23:15 起飛 → 隔日 07:50 抵米蘭 MXP",
+      spots: []
+    },
+    2: {
+      prev: { name: "米蘭機場 (MXP)", lat: 45.6301, lng: 8.7255, type: "airport" },
+      stay: { name: "Como Airbnb (Via Borgo Vico 13)", lat: 45.8147, lng: 9.0762 },
+      transit: "MXP → Mendrisio → Como S. Giovanni 約 2 小時（不含等車）",
+      spots: [
+        { name: "1. 科莫大教堂", lat: 45.8120, lng: 9.0837, time: "步行約 10 分" },
+        { name: "2. Brunate 纜車", lat: 45.8180, lng: 9.0928, time: "步行約 18 分 / 搭車約 7 分" },
+        { name: "3. Villa Olmo 公園", lat: 45.8184, lng: 9.0672, time: "步行約 15 分" }
+      ]
+    },
+    3: {
+      prev: { name: "Como Airbnb", lat: 45.8147, lng: 9.0762 },
+      stay: { name: "Lugano 露營區 (Melano)", lat: 45.9218, lng: 8.9774 },
+      transit: "Como S. Giovanni → Maroggia-Melano 直達約 30–35 分＋步行 500m",
+      spots: [
+        { name: "1. Monte Generoso (Capolago)", lat: 45.9042, lng: 8.9835, time: "火車 1 站＋齒軌約 40 分" },
+        { name: "2. Morcote＋Scherrer 花園", lat: 45.9234, lng: 8.9136, time: "火車＋431 巴士約 30 分" },
+        { name: "Bellagio (參考)", lat: 45.9870, lng: 9.2618, time: "科莫湖北側・移動較遠" },
+        { name: "Lugano 市區", lat: 46.0037, lng: 8.9511, time: "火車/車程約 15 分" }
+      ]
+    },
+    4: {
+      prev: { name: "Lugano 露營區 (Melano)", lat: 45.9218, lng: 8.9774 },
+      stay: { name: "TCS Camping Luzern-Horw", lat: 47.0185, lng: 8.3168 },
+      transit: "全程約 2 小時 45 分–3 小時（含轉車）",
+      spots: [
+        { name: "1. 卡貝爾橋＋琉森舊城", lat: 47.0516, lng: 8.3075, time: "巴士約 15 分" },
+        { name: "2. 獅子紀念像", lat: 47.0584, lng: 8.3106, time: "從卡貝爾橋步行約 15 分" }
+      ]
+    },
+    5: {
+      prev: { name: "TCS Camping Luzern-Horw", lat: 47.0185, lng: 8.3168 },
+      stay: { name: "TCS Camping Luzern-Horw", lat: 47.0185, lng: 8.3168 },
+      transit: "連住同營區（不換宿）",
+      spots: [
+        { name: "Vitznau 碼頭", lat: 47.0108, lng: 8.4836, time: "琉森搭船約 1 小時" },
+        { name: "Rigi Kulm 山頂", lat: 47.0567, lng: 8.4853, time: "紅色齒軌約 30 分" },
+        { name: "Arth-Goldau 站", lat: 47.0493, lng: 8.5495, time: "藍色齒軌下山約 40 分" }
+      ]
+    },
+    6: {
+      prev: { name: "TCS Camping Luzern-Horw", lat: 47.0185, lng: 8.3168 },
+      stay: { name: "Hotel Weisses Kreuz (Interlaken)", lat: 46.6863, lng: 7.8576 },
+      transit: "Luzern–Interlaken Express 火車約 2 小時",
+      spots: [
+        { name: "1. Höhematte 公園", lat: 46.6869, lng: 7.8615, time: "步行約 5 分" },
+        { name: "2. Harder Kulm 觀景台", lat: 46.6978, lng: 7.8511, time: "至 Ost 站＋纜車 10 分" },
+        { name: "3. Iseltwald 鋼琴碼頭", lat: 46.7121, lng: 7.9647, time: "103 巴士約 17 分" },
+        { name: "雨天備案: St. Beatus 洞穴", lat: 46.6845, lng: 7.7824, time: "21 巴士約 15 分" }
+      ]
+    },
+    7: {
+      prev: { name: "Hotel Weisses Kreuz (Interlaken)", lat: 46.6863, lng: 7.8576 },
+      stay: { name: "Camping Jungfrau (Lauterbrunnen)", lat: 46.5880, lng: 7.9098 },
+      transit: "火車約 20 分＋步行約 15 分",
+      spots: [
+        { name: "1. Staubbach 瀑布", lat: 46.5897, lng: 7.9056, time: "營區旁步行約 5 分" },
+        { name: "2. 谷底步道 (往 Stechelberg)", lat: 46.5572, lng: 7.9038, time: "平緩步行/巴士約 10 分" }
+      ]
+    },
+    8: {
+      prev: { name: "Camping Jungfrau", lat: 46.5880, lng: 7.9098 },
+      stay: { name: "Camping Jungfrau", lat: 46.5880, lng: 7.9098 },
+      transit: "連住同營區（不換宿）",
+      spots: [
+        { name: "1. Trümmelbach 冰河瀑布", lat: 46.5712, lng: 7.9154, time: "巴士約 10 分" },
+        { name: "2. 西線: Mürren", lat: 46.5594, lng: 7.8926, time: "纜車/小火車約 30–40 分" },
+        { name: "3. 東線: Wengen", lat: 46.6062, lng: 7.9222, time: "火車約 12 分" }
+      ]
+    },
+    9: {
+      prev: { name: "Camping Jungfrau (Lauterbrunnen)", lat: 46.5880, lng: 7.9098 },
+      stay: { name: "Camping Eigernordwand (Grindelwald)", lat: 46.6213, lng: 8.0235 },
+      transit: "火車約 37–42 分（Terminal 下車）＋步行約 10 分",
+      spots: [
+        { name: "Grindelwald Terminal", lat: 46.6217, lng: 8.0273, time: "步行約 10 分" },
+        { name: "Grindelwald 村中心", lat: 46.6242, lng: 8.0414, time: "搭車約 5 分 / 步行約 20 分" }
+      ]
+    },
+    10: {
+      prev: { name: "Camping Eigernordwand", lat: 46.6213, lng: 8.0235 },
+      stay: { name: "Camping Eigernordwand", lat: 46.6213, lng: 8.0235 },
+      transit: "連住同營區（不換宿）",
+      spots: [
+        { name: "First 纜車頂站 / Cliff Walk", lat: 46.6606, lng: 8.0539, time: "纜車約 25 分" },
+        { name: "Grindelwald 村中心", lat: 46.6242, lng: 8.0414, time: "搭車約 5 分" }
+      ]
+    },
+    11: {
+      prev: { name: "Camping Eigernordwand (Grindelwald)", lat: 46.6213, lng: 8.0235 },
+      stay: { name: "Bern Backpackers Hotel Glocke", lat: 46.9480, lng: 7.4488 },
+      transit: "BOB 35 分 → IC 50 分 → 步行 10 分（全程約 1 小時 45 分）",
+      spots: [
+        { name: "1. Zytglogge 時鐘塔", lat: 46.9480, lng: 7.4474, time: "步行約 2 分" },
+        { name: "2. 愛因斯坦故居", lat: 46.9479, lng: 7.4500, time: "步行約 5 分" },
+        { name: "3. Bern 大教堂 Münster", lat: 46.9473, lng: 7.4514, time: "步行約 5 分" },
+        { name: "4. 熊公園 BärenPark", lat: 46.9481, lng: 7.4601, time: "步行約 12 分" },
+        { name: "5. 玫瑰園 Rosengarten", lat: 46.9522, lng: 7.4606, time: "熊公園往上步行約 10 分" }
+      ]
+    },
+    12: {
+      prev: { name: "Bern Hotel Glocke", lat: 46.9480, lng: 7.4488 },
+      stay: { name: "Montreux Airbnb (Avenue de Chillon 75)", lat: 46.4193, lng: 6.9248 },
+      transit: "Bern → Montreux IC 約 1 小時 26 分 → 轉車約 6–10 分",
+      spots: [
+        { name: "1. 西庸城堡 Château de Chillon", lat: 46.4142, lng: 6.9275, time: "往南步行約 10 分" },
+        { name: "2. Freddie Mercury 雕像 / 市區", lat: 46.4322, lng: 6.9102, time: "湖濱步行約 40 分 / 巴士" }
+      ]
+    },
+    13: {
+      prev: { name: "Montreux Airbnb", lat: 46.4193, lng: 6.9248 },
+      stay: { name: "Montreux Airbnb", lat: 46.4193, lng: 6.9248 },
+      transit: "連住同住宿（不換宿）",
+      spots: [
+        { name: "Saint-Saphorin 葡萄園", lat: 46.4730, lng: 6.7976, time: "火車約 15 分" },
+        { name: "Cully 葡萄園小鎮", lat: 46.4892, lng: 6.7310, time: "步道健行 / 火車" },
+        { name: "Rochers-de-Naye 山頂", lat: 46.4323, lng: 6.9794, time: "Territet 纜車＋齒軌" }
+      ]
+    },
+    14: {
+      prev: { name: "Montreux Airbnb", lat: 46.4193, lng: 6.9248 },
+      stay: { name: "Zermatt Airbnb (Wiestistrasse 192)", lat: 46.0176, lng: 7.7460 },
+      transit: "Montreux → Visp → Zermatt 全程約 2 小時 40 分",
+      spots: [
+        { name: "1. Gornergrat 觀景台", lat: 45.9835, lng: 7.7848, time: "齒軌車站步行 7 分＋車程 33 分" },
+        { name: "2. Hinterdorf 老村區 / 教堂橋", lat: 46.0209, lng: 7.7478, time: "步行約 8 分" }
+      ]
+    }
+  };
+
+  let state = { itinerary: [], comments: [], activeTab: "2" }; // 預設先顯示 Day 2（抵達米蘭/科莫）
+  let mapInstances = [];
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
@@ -290,8 +519,7 @@
   function formatDate(val) {
     if (!val) return "";
     const s = String(val);
-    if (s.includes("T")) return s.split("T")[0];
-    return s;
+    return s.includes("T") ? s.split("T")[0] : s;
   }
 
   function formatTime(val) {
@@ -301,109 +529,253 @@
     return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   }
 
+  function destroyMaps() {
+    mapInstances.forEach(m => { try { m.remove(); } catch(e){} });
+    mapInstances = [];
+  }
+
   async function loadData() {
     const statusEl = document.getElementById("status");
-    const appEl = document.getElementById("app");
+    const contentEl = document.getElementById("content");
     statusEl.style.display = "block";
-    statusEl.textContent = "載入最新行程與討論中，請稍候...";
+    statusEl.textContent = "載入最新行程與討論中...";
 
     try {
       const res = await fetch(API_URL + "?t=" + Date.now());
       const data = await res.json();
+      state.itinerary = data.itinerary || [];
+      state.comments = data.comments || [];
       statusEl.style.display = "none";
-      renderApp(data.itinerary || [], data.comments || []);
+
+      // 若 activeTab 不在資料中則自動選第一個
+      renderTabs();
+      renderActiveView();
     } catch (err) {
-      statusEl.innerHTML = "⚠️ 載入失敗，請確認 Apps Script 部署權限已設為「所有人」，或稍後再試。<br><small>" + escapeHtml(err.message) + "</small>";
-      appEl.innerHTML = "";
+      statusEl.innerHTML = "⚠️ 載入失敗，請確認 Apps Script 部署權限已設為「所有人」。<br><small>" + escapeHtml(err.message) + "</small>";
+      contentEl.innerHTML = "";
     }
   }
 
-  function renderApp(itinerary, comments) {
-    const appEl = document.getElementById("app");
-    const savedName = localStorage.getItem("trip_author_name") || "";
-
-    // 依天數分組留言
-    const commentMap = {};
-    comments.forEach(c => {
+  function getCommentMap() {
+    const map = {};
+    state.comments.forEach(c => {
       const key = (c.day || "整體建議").trim();
-      if (!commentMap[key]) commentMap[key] = [];
-      commentMap[key].push(c);
+      if (!map[key]) map[key] = [];
+      map[key].push(c);
     });
-
-    let html = "";
-
-    // 最上方固定一個「整體建議」討論卡片
-    html += buildGeneralCard(commentMap["整體建議"] || [], savedName);
-
-    // 每日行程卡片
-    itinerary.forEach((item, idx) => {
-      const dayNum = item["天"] !== undefined && item["天"] !== "" ? item["天"] : (idx + 1);
-      const dayKey = `Day ${dayNum}`;
-      const dateStr = formatDate(item["日期"]);
-      const weekday = item["星期"] || "";
-      const title = item["行程"] || "（尚未填寫行程）";
-      const dayComments = commentMap[dayKey] || [];
-      const isOpen = idx === 0 ? "open" : "";
-
-      const fields = [
-        { label: "🏨 住宿", value: item["住宿"] },
-        { label: "🚆 交通時間", value: item["交通時間"] },
-        { label: "💰 住宿費", value: item["住宿費"] },
-        { label: "📝 備註", value: item["備註"] },
-        { label: "✨ 活動建議", value: item["活動建議"] }
-      ].filter(f => f.value !== undefined && String(f.value).trim() !== "" && String(f.value).trim() !== "-");
-
-      const detailsHtml = fields.map(f => `
-        <div class="detail-row">
-          <div class="detail-label">${escapeHtml(f.label)}</div>
-          <div class="detail-content">${escapeHtml(f.value)}</div>
-        </div>
-      `).join("");
-
-      html += `
-        <section class="card ${isOpen}" id="card-${escapeHtml(dayKey.replace(/\s+/g, '-'))}">
-          <div class="card-header" onclick="toggleCard(this)">
-            <div>
-              <div>
-                <span class="day-badge">${escapeHtml(dayKey)}</span>
-                <span class="date-text">${escapeHtml(dateStr)} ${weekday ? "(" + escapeHtml(weekday) + ")" : ""}</span>
-              </div>
-              <div class="trip-title">${escapeHtml(title)}</div>
-            </div>
-            <div class="header-right">
-              <span class="comment-count ${dayComments.length ? 'has-comments' : ''}">💬 ${dayComments.length} 則意見</span>
-              <span class="chevron">▼</span>
-            </div>
-          </div>
-          <div class="card-body">
-            ${detailsHtml || '<div class="empty-comment" style="margin-top:12px;">尚無詳細資訊</div>'}
-            ${buildDiscussionHtml(dayKey, dayComments, savedName)}
-          </div>
-        </section>
-      `;
-    });
-
-    appEl.innerHTML = html;
+    return map;
   }
 
-  function buildGeneralCard(generalComments, savedName) {
-    return `
-      <section class="card" id="card-general">
-        <div class="card-header" onclick="toggleCard(this)">
-          <div>
-            <div><span class="day-badge" style="background: var(--accent);">整體討論</span></div>
-            <div class="trip-title">機票、交通票（半價卡/STP）、露營裝備與其他大方向討論</div>
-          </div>
-          <div class="header-right">
-            <span class="comment-count ${generalComments.length ? 'has-comments' : ''}">💬 ${generalComments.length} 則意見</span>
-            <span class="chevron">▼</span>
-          </div>
+  function renderTabs() {
+    const tabsBar = document.getElementById("tabsBar");
+    const commentMap = getCommentMap();
+
+    let html = "";
+    const genCount = (commentMap["整體建議"] || []).length;
+    html += `<button class="tab-btn ${state.activeTab === 'general' ? 'active' : ''}" onclick="switchTab('general')">
+      整體 ${genCount ? `<span class="dot-badge">${genCount}</span>` : ''}
+    </button>`;
+
+    state.itinerary.forEach((item, idx) => {
+      const dayNum = item["天"] !== undefined && item["天"] !== "" ? String(item["天"]) : String(idx + 1);
+      const dayKey = `Day ${dayNum}`;
+      const count = (commentMap[dayKey] || []).length;
+      html += `<button class="tab-btn ${state.activeTab === dayNum ? 'active' : ''}" onclick="switchTab('${escapeHtml(dayNum)}')">
+        D${escapeHtml(dayNum)} ${count ? `<span class="dot-badge">${count}</span>` : ''}
+      </button>`;
+    });
+
+    tabsBar.innerHTML = html;
+  }
+
+  function switchTab(tabId) {
+    state.activeTab = String(tabId);
+    renderTabs();
+    renderActiveView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderActiveView() {
+    destroyMaps();
+    const contentEl = document.getElementById("content");
+    const commentMap = getCommentMap();
+    const savedName = localStorage.getItem("trip_author_name") || "";
+
+    if (state.activeTab === "general") {
+      contentEl.innerHTML = `
+        <div class="card">
+          <h2 class="section-title">整體行程討論 <span class="tag">大方向</span></h2>
+          <p style="font-size:0.86rem; color:var(--muted); margin:0 0 10px;">
+            可在這裡討論機票、交通票（半價卡 vs STP）、3 人 2 帳營位預訂、行李與裝備等跨天事項。
+          </p>
+          ${buildDiscussionHtml("整體建議", commentMap["整體建議"] || [], savedName)}
         </div>
-        <div class="card-body">
-          ${buildDiscussionHtml("整體建議", generalComments, savedName)}
+      `;
+      return;
+    }
+
+    const idx = state.itinerary.findIndex((it, i) => String(it["天"] || (i + 1)) === state.activeTab);
+    if (idx === -1) {
+      contentEl.innerHTML = `<div class="card"><div class="empty-msg">找不到該天行程資料</div></div>`;
+      return;
+    }
+
+    const item = state.itinerary[idx];
+    const dayNum = Number(item["天"] || (idx + 1));
+    const dayKey = `Day ${dayNum}`;
+    const geo = DAY_GEO[dayNum];
+    const dayComments = commentMap[dayKey] || [];
+
+    const transitText = (item["交通時間"] && String(item["交通時間"]).trim()) || (geo && geo.transit) || "";
+    const stayText = item["住宿"] || "";
+    const feeText = item["住宿費"] && String(item["住宿費"]).trim() !== "-" ? item["住宿費"] : "";
+    const noteText = item["備註"] || "";
+    const activityText = item["活動建議"] || "";
+
+    let html = `
+      <!-- 區塊 1：當日標題 -->
+      <div class="card day-hero">
+        <div class="day-meta">Day ${dayNum}｜${escapeHtml(formatDate(item["日期"]))} (${escapeHtml(item["星期"] || "")})</div>
+        <div class="day-headline">${escapeHtml(item["行程"] || "")}</div>
+      </div>
+
+      <!-- 區塊 2：最上方住宿移動地圖（前晚 → 今晚） -->
+      <div class="card">
+        <div class="section-title">
+          <span>🗺️ 住宿移動路線</span>
+          <span class="tag">${geo && geo.prev && geo.stay && geo.prev.name === geo.stay.name ? '連住' : '移動日'}</span>
         </div>
-      </section>
+        ${geo && geo.stay ? `
+          <div class="map-legend">
+            ${geo.prev ? `<span class="legend-item"><span class="legend-dot" style="background:#64748b"></span>前一晚</span>` : ''}
+            <span class="legend-item"><span class="legend-dot" style="background:#1a5f7a"></span>今晚住宿</span>
+          </div>
+          <div id="route-map" class="map-container"></div>
+        ` : `<div class="no-geo-note">此日尚未設定地圖座標</div>`}
+        ${transitText ? `<div class="route-pill">🚆 ${escapeHtml(geo && geo.transit ? geo.transit : "詳見下方交通時間")}</div>` : ''}
+        ${stayText ? `<div class="info-text"><strong>今晚住宿：</strong>\n${escapeHtml(stayText)}${feeText ? `\n\n<strong>費用：</strong>${escapeHtml(feeText)}` : ''}</div>` : ''}
+        ${item["交通時間"] ? `<div class="info-text"><strong>交通細節：</strong>\n${escapeHtml(item["交通時間"])}</div>` : ''}
+        ${noteText ? `<div class="info-text" style="border-left-color: var(--accent);"><strong>備註提醒：</strong>\n${escapeHtml(noteText)}</div>` : ''}
+      </div>
+
+      <!-- 區塊 3：活動建議（討論重點）＋ 周邊景點地圖 -->
+      <div class="card">
+        <div class="section-title">
+          <span>✨ 活動建議與周邊景點</span>
+          <span class="tag" style="background:var(--accent-light); color:var(--accent);">討論重點</span>
+        </div>
+        ${geo && geo.stay && geo.spots && geo.spots.length ? `
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#1a5f7a"></span>今晚住宿（中心點）</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#e07a5f"></span>附近景點</span>
+          </div>
+          <div id="spots-map" class="map-container"></div>
+          <div class="spot-list">
+            ${geo.spots.map((s, si) => `
+              <div class="spot-item">
+                <span class="spot-name">${escapeHtml(s.name)}</span>
+                <span class="spot-time">⏱ ${escapeHtml(s.time)}</span>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div class="no-geo-note">此日暫無額外周邊景點座標（可在下方討論區補充）</div>`}
+        ${activityText ? `<div class="info-text">${escapeHtml(activityText)}</div>` : ''}
+      </div>
+
+      <!-- 區塊 4：當日討論區 -->
+      <div class="card">
+        <div class="section-title">
+          <span>💬 ${escapeHtml(dayKey)} 討論區</span>
+          <span class="tag">${dayComments.length} 則意見</span>
+        </div>
+        ${buildDiscussionHtml(dayKey, dayComments, savedName)}
+      </div>
     `;
+
+    contentEl.innerHTML = html;
+
+    // 繪製兩張地圖
+    if (geo && geo.stay) {
+      setTimeout(() => {
+        initRouteMap(geo);
+        if (geo.spots && geo.spots.length) {
+          initSpotsMap(geo);
+        }
+      }, 60);
+    }
+  }
+
+  function makePin(label, cls) {
+    return L.divIcon({
+      className: "",
+      html: `<div class="custom-pin ${cls}" style="width:24px;height:24px;">${label}</div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+  }
+
+  function initRouteMap(geo) {
+    const el = document.getElementById("route-map");
+    if (!el) return;
+    const map = L.map(el, { zoomControl: true, scrollWheelZoom: false });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    const bounds = [];
+    if (geo.prev && (geo.prev.lat !== geo.stay.lat || geo.prev.lng !== geo.stay.lng)) {
+      const pMarker = L.marker([geo.prev.lat, geo.prev.lng], {
+        icon: makePin("起", geo.prev.type === "airport" ? "pin-airport" : "pin-prev")
+      }).addTo(map).bindPopup(`<b>前一晚/出發：</b><br>${escapeHtml(geo.prev.name)}`);
+      bounds.push([geo.prev.lat, geo.prev.lng]);
+
+      // 畫移動連線
+      L.polyline([[geo.prev.lat, geo.prev.lng], [geo.stay.lat, geo.stay.lng]], {
+        color: "#1a5f7a",
+        weight: 3,
+        dashArray: "6, 6"
+      }).addTo(map);
+    }
+
+    const sMarker = L.marker([geo.stay.lat, geo.stay.lng], {
+      icon: makePin("宿", "pin-stay")
+    }).addTo(map).bindPopup(`<b>今晚住宿：</b><br>${escapeHtml(geo.stay.name)}`).openPopup();
+    bounds.push([geo.stay.lat, geo.stay.lng]);
+
+    if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [35, 35] });
+    } else {
+      map.setView(bounds[0], 13);
+    }
+    mapInstances.push(map);
+  }
+
+  function initSpotsMap(geo) {
+    const el = document.getElementById("spots-map");
+    if (!el) return;
+    const map = L.map(el, { zoomControl: true, scrollWheelZoom: false });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    const bounds = [[geo.stay.lat, geo.stay.lng]];
+    L.marker([geo.stay.lat, geo.stay.lng], {
+      icon: makePin("宿", "pin-stay")
+    }).addTo(map).bindPopup(`<b>中心點（今晚住宿）：</b><br>${escapeHtml(geo.stay.name)}`);
+
+    geo.spots.forEach((s, idx) => {
+      L.marker([s.lat, s.lng], {
+        icon: makePin(String(idx + 1), "pin-spot")
+      }).addTo(map).bindPopup(`<b>${escapeHtml(s.name)}</b><br>⏱ ${escapeHtml(s.time)}`);
+      bounds.push([s.lat, s.lng]);
+    });
+
+    if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [30, 30] });
+    } else {
+      map.setView(bounds[0], 13);
+    }
+    mapInstances.push(map);
   }
 
   function buildDiscussionHtml(dayKey, list, savedName) {
@@ -417,25 +789,16 @@
             <p class="comment-text">${escapeHtml(c.content)}</p>
           </div>
         `).join("")
-      : `<div class="empty-comment">目前還沒有人留言，來留下第一個想法吧！</div>`;
+      : `<div class="empty-msg">目前還沒有人留言，來寫下你想去這天哪一兩個景點吧！</div>`;
 
     return `
-      <div class="discussion-box">
-        <div class="discussion-title">💬 ${escapeHtml(dayKey)} 討論區</div>
-        <div class="comment-list">${itemsHtml}</div>
-        <form class="comment-form" onsubmit="submitComment(event, '${escapeHtml(dayKey)}')">
-          <div class="form-row">
-            <input type="text" name="author" placeholder="你的暱稱" value="${escapeHtml(savedName)}" required style="max-width: 160px;">
-          </div>
-          <textarea name="content" placeholder="輸入想討論的建議、想去的景點或疑問..." required></textarea>
-          <button type="submit" class="btn-submit">送出意見</button>
-        </form>
-      </div>
+      <div class="comment-list">${itemsHtml}</div>
+      <form class="comment-form" onsubmit="submitComment(event, '${escapeHtml(dayKey)}')">
+        <input type="text" name="author" placeholder="你的暱稱" value="${escapeHtml(savedName)}" required style="max-width: 160px;">
+        <textarea name="content" placeholder="這天想選哪幾個景點？或有什麼建議..." required></textarea>
+        <button type="submit" class="btn-submit">送出意見</button>
+      </form>
     `;
-  }
-
-  function toggleCard(headerEl) {
-    headerEl.parentElement.classList.toggle("open");
   }
 
   async function submitComment(e, dayKey) {
@@ -451,7 +814,6 @@
     btn.textContent = "送出中...";
 
     try {
-      // 使用 text/plain 避免瀏覽器發出 CORS OPTIONS 預檢請求
       await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -459,7 +821,7 @@
       });
       await loadData();
     } catch (err) {
-      alert("送出失敗，請稍後再試：" + err.message);
+      alert("送出失敗：" + err.message);
       btn.disabled = false;
       btn.textContent = "送出意見";
     }
