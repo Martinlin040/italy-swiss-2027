@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 義瑞行程表｜行前討論版</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a5f7a;
+      --primary-light: #e8f3f7;
+      --accent: #e07a5f;
+      --text: #222831;
+      --muted: #6c757d;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a5f7a 0%, #2b8a9e 100%);
+      color: #fff;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .header-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+    .btn-refresh {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-refresh:hover { background: rgba(255,255,255,0.3); }
+
+    main {
+      max-width: 820px;
+      margin: 20px auto 0;
+      padding: 0 12px;
+    }
+
+    #status {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .card-header {
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      background: #fff;
+      transition: background 0.15s;
+    }
+    .card-header:hover { background: #f8fafc; }
+
+    .day-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .date-text {
+      font-size: 0.85rem;
+      color: var(--muted);
+      vertical-align: middle;
+    }
+    .trip-title {
+      margin: 6px 0 0;
+      font-size: 1rem;
+      font-weight: 600;
+      white-space: pre-line;
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .comment-count {
+      font-size: 0.75rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .comment-count.has-comments {
+      background: #fdece7;
+      color: var(--accent);
+    }
+    .chevron {
+      font-size: 0.85rem;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+    .card.open .chevron { transform: rotate(180deg); }
+
+    .card-body {
+      display: none;
+      padding: 0 16px 16px;
+      border-top: 1px solid var(--border);
+    }
+    .card.open .card-body { display: block; }
+
+    .detail-row {
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
+    .detail-label {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.85rem;
+      margin-bottom: 2px;
+    }
+    .detail-content {
+      white-space: pre-line;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border-left: 3px solid var(--primary);
+    }
+
+    /* 討論區樣式 */
+    .discussion-box {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .discussion-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .comment-item {
+      background: #fff8f5;
+      border: 1px solid #f4dcd4;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    .comment-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .comment-author {
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .comment-text {
+      white-space: pre-line;
+      margin: 0;
+    }
+    .empty-comment {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 8px;
+    }
+
+    .comment-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .form-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    textarea { resize: vertical; min-height: 54px; }
+    .btn-submit {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-submit:hover { opacity: 0.92; }
+    .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>2027 義瑞行程表</h1>
+      <p>即時同步 Google 試算表｜行前討論版</p>
+    </div>
+    <button class="btn-refresh" onclick="loadData()">↻ 重新整理</button>
+  </div>
+</header>
+
+<main>
+  <div id="status">載入最新行程與討論中，請稍候...</div>
+  <div id="app"></div>
+</main>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbwbk5KvN2C075SpzDd5OQIzk2719QzrorQizF52bI5jpgLNyxhNngi18omhcRGReMnb3w/exec";
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatDate(val) {
+    if (!val) return "";
+    const s = String(val);
+    if (s.includes("T")) return s.split("T")[0];
+    return s;
+  }
+
+  function formatTime(val) {
+    if (!val) return "";
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return String(val);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  async function loadData() {
+    const statusEl = document.getElementById("status");
+    const appEl = document.getElementById("app");
+    statusEl.style.display = "block";
+    statusEl.textContent = "載入最新行程與討論中，請稍候...";
+
+    try {
+      const res = await fetch(API_URL + "?t=" + Date.now());
+      const data = await res.json();
+      statusEl.style.display = "none";
+      renderApp(data.itinerary || [], data.comments || []);
+    } catch (err) {
+      statusEl.innerHTML = "⚠️ 載入失敗，請確認 Apps Script 部署權限已設為「所有人」，或稍後再試。<br><small>" + escapeHtml(err.message) + "</small>";
+      appEl.innerHTML = "";
+    }
+  }
+
+  function renderApp(itinerary, comments) {
+    const appEl = document.getElementById("app");
+    const savedName = localStorage.getItem("trip_author_name") || "";
+
+    // 依天數分組留言
+    const commentMap = {};
+    comments.forEach(c => {
+      const key = (c.day || "整體建議").trim();
+      if (!commentMap[key]) commentMap[key] = [];
+      commentMap[key].push(c);
+    });
+
+    let html = "";
+
+    // 最上方固定一個「整體建議」討論卡片
+    html += buildGeneralCard(commentMap["整體建議"] || [], savedName);
+
+    // 每日行程卡片
+    itinerary.forEach((item, idx) => {
+      const dayNum = item["天"] !== undefined && item["天"] !== "" ? item["天"] : (idx + 1);
+      const dayKey = `Day ${dayNum}`;
+      const dateStr = formatDate(item["日期"]);
+      const weekday = item["星期"] || "";
+      const title = item["行程"] || "（尚未填寫行程）";
+      const dayComments = commentMap[dayKey] || [];
+      const isOpen = idx === 0 ? "open" : "";
+
+      const fields = [
+        { label: "🏨 住宿", value: item["住宿"] },
+        { label: "🚆 交通時間", value: item["交通時間"] },
+        { label: "💰 住宿費", value: item["住宿費"] },
+        { label: "📝 備註", value: item["備註"] },
+        { label: "✨ 活動建議", value: item["活動建議"] }
+      ].filter(f => f.value !== undefined && String(f.value).trim() !== "" && String(f.value).trim() !== "-");
+
+      const detailsHtml = fields.map(f => `
+        <div class="detail-row">
+          <div class="detail-label">${escapeHtml(f.label)}</div>
+          <div class="detail-content">${escapeHtml(f.value)}</div>
+        </div>
+      `).join("");
+
+      html += `
+        <section class="card ${isOpen}" id="card-${escapeHtml(dayKey.replace(/\s+/g, '-'))}">
+          <div class="card-header" onclick="toggleCard(this)">
+            <div>
+              <div>
+                <span class="day-badge">${escapeHtml(dayKey)}</span>
+                <span class="date-text">${escapeHtml(dateStr)} ${weekday ? "(" + escapeHtml(weekday) + ")" : ""}</span>
+              </div>
+              <div class="trip-title">${escapeHtml(title)}</div>
+            </div>
+            <div class="header-right">
+              <span class="comment-count ${dayComments.length ? 'has-comments' : ''}">💬 ${dayComments.length} 則意見</span>
+              <span class="chevron">▼</span>
+            </div>
+          </div>
+          <div class="card-body">
+            ${detailsHtml || '<div class="empty-comment" style="margin-top:12px;">尚無詳細資訊</div>'}
+            ${buildDiscussionHtml(dayKey, dayComments, savedName)}
+          </div>
+        </section>
+      `;
+    });
+
+    appEl.innerHTML = html;
+  }
+
+  function buildGeneralCard(generalComments, savedName) {
+    return `
+      <section class="card" id="card-general">
+        <div class="card-header" onclick="toggleCard(this)">
+          <div>
+            <div><span class="day-badge" style="background: var(--accent);">整體討論</span></div>
+            <div class="trip-title">機票、交通票（半價卡/STP）、露營裝備與其他大方向討論</div>
+          </div>
+          <div class="header-right">
+            <span class="comment-count ${generalComments.length ? 'has-comments' : ''}">💬 ${generalComments.length} 則意見</span>
+            <span class="chevron">▼</span>
+          </div>
+        </div>
+        <div class="card-body">
+          ${buildDiscussionHtml("整體建議", generalComments, savedName)}
+        </div>
+      </section>
+    `;
+  }
+
+  function buildDiscussionHtml(dayKey, list, savedName) {
+    const itemsHtml = list.length
+      ? list.map(c => `
+          <div class="comment-item">
+            <div class="comment-meta">
+              <span class="comment-author">${escapeHtml(c.author || "匿名")}</span>
+              <span>${escapeHtml(formatTime(c.time))}</span>
+            </div>
+            <p class="comment-text">${escapeHtml(c.content)}</p>
+          </div>
+        `).join("")
+      : `<div class="empty-comment">目前還沒有人留言，來留下第一個想法吧！</div>`;
+
+    return `
+      <div class="discussion-box">
+        <div class="discussion-title">💬 ${escapeHtml(dayKey)} 討論區</div>
+        <div class="comment-list">${itemsHtml}</div>
+        <form class="comment-form" onsubmit="submitComment(event, '${escapeHtml(dayKey)}')">
+          <div class="form-row">
+            <input type="text" name="author" placeholder="你的暱稱" value="${escapeHtml(savedName)}" required style="max-width: 160px;">
+          </div>
+          <textarea name="content" placeholder="輸入想討論的建議、想去的景點或疑問..." required></textarea>
+          <button type="submit" class="btn-submit">送出意見</button>
+        </form>
+      </div>
+    `;
+  }
+
+  function toggleCard(headerEl) {
+    headerEl.parentElement.classList.toggle("open");
+  }
+
+  async function submitComment(e, dayKey) {
+    e.preventDefault();
+    const form = e.target;
+    const btn = form.querySelector(".btn-submit");
+    const author = form.author.value.trim();
+    const content = form.content.value.trim();
+    if (!author || !content) return;
+
+    localStorage.setItem("trip_author_name", author);
+    btn.disabled = true;
+    btn.textContent = "送出中...";
+
+    try {
+      // 使用 text/plain 避免瀏覽器發出 CORS OPTIONS 預檢請求
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ day: dayKey, author: author, content: content })
+      });
+      await loadData();
+    } catch (err) {
+      alert("送出失敗，請稍後再試：" + err.message);
+      btn.disabled = false;
+      btn.textContent = "送出意見";
+    }
+  }
+
+  loadData();
+</script>
+</body>
+</html>
