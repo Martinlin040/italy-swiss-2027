@@ -740,7 +740,7 @@
                 ${s.wiki ? `
                   <div class="spot-photo-wrap">
                     <div class="spot-photo-fallback" id="spot-fb-${dayNum}-${si}">載入照片中...</div>
-                    <img class="spot-photo" id="spot-img-${dayNum}-${si}" alt="${escapeHtml(s.name)}" loading="lazy" style="opacity:0;" />
+                    <img class="spot-photo" id="spot-img-${dayNum}-${si}" alt="${escapeHtml(s.name)}" referrerpolicy="no-referrer" loading="lazy" style="opacity:0;" />
                   </div>
                 ` : ''}
                 <div class="spot-body">
@@ -815,7 +815,7 @@
         .then(r => r.ok ? r.json() : null)
         .then(data => {
           const url = data && data.thumbnail && data.thumbnail.source
-            ? data.thumbnail.source.replace(/\/\d+px-/, "/640px-")
+            ? data.thumbnail.source
             : "";
           photoCache[s.wiki] = url;
           applyUrl(url);
