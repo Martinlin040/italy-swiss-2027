@@ -447,7 +447,7 @@
       stay: { name: "Camping Vitznau (Altdorfstrasse 34)", lat: 47.0110, lng: 8.4840 },
       transit: "連住同營區（不換宿）",
       spots: [
-        { pin: "船", name: "船｜Vitznau 碼頭 / 齒軌站", lat: 47.0108, lng: 8.4836, time: "營區步行約 5–10 分", img: "d5_vitznau_station.jpg", wiki: "Vitznau", desc: "從營區散步即可抵達湖畔碼頭與歐洲最古老登山齒軌鐵路（1871 年通車）的起點 Vitznau 車站。" },
+        { pin: "船", name: "船｜Vitznau 碼頭 / 齒軌站", lat: 47.0098, lng: 8.4820, time: "營區步行約 5–10 分", img: "d5_vitznau_station.jpg", wiki: "Vitznau", desc: "從營區散步即可抵達湖畔碼頭與歐洲最古老登山齒軌鐵路（1871 年通車）的起點 Vitznau 車站。" },
         { pin: "山", name: "山｜Rigi Kulm（紅色齒軌）", lat: 47.0567, lng: 8.4853, time: "約 30 分鐘", img: "d5_rigi_kulm.jpg", wiki: "Rigi", desc: "被譽為「山巒皇后」，360 度無死角眺望琉森湖、楚格湖與連綿雪山，山頂步道平緩好走。" },
         { pin: "車", name: "車｜Arth-Goldau（藍色齒軌）", lat: 47.0493, lng: 8.5495, time: "下山轉車回程", img: "d5_arth_goldau.jpg", wiki: "Arth-Goldau_railway_station", desc: "搭乘另一側的藍色齒軌列車下山至重要鐵路樞紐站，體驗不走回頭路的經典環線。" }
       ]
@@ -903,7 +903,8 @@
 
     const bounds = [[geo.stay.lat, geo.stay.lng]];
     L.marker([geo.stay.lat, geo.stay.lng], {
-      icon: makePin("宿", "pin-stay")
+      icon: makePin("宿", "pin-stay"),
+      zIndexOffset: 1000
     }).addTo(map).bindPopup(`<b>中心點（今晚住宿）：</b><br>${escapeHtml(geo.stay.name)}`);
 
     geo.spots.forEach((s, idx) => {
